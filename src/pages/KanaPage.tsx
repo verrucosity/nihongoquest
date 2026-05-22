@@ -4,7 +4,7 @@ import { Layers, Zap, BookOpen, X } from 'lucide-react'
 import { useProgress } from '../store/useProgress'
 import { StudySession } from '../components/StudySession'
 import type { StudyItem } from '../components/StudySession'
-import { hiragana, hiraganaGroups } from '../data/hiragana'
+import { hiragana } from '../data/hiragana'
 import { katakana } from '../data/katakana'
 import type { KanaChar } from '../data/hiragana'
 

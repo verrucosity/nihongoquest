@@ -122,7 +122,7 @@ export function StudySession({ items, allItems, mode, title, onClose, onComplete
           <div className="flex gap-3">
             <button onClick={onClose} className="flex-1 btn-secondary">Done</button>
             <button
-              onClick={() => { setIndex(0); setCorrect(0); setIncorrect(0); setDone(false) }}
+              onClick={() => { setIndex(0); setCorrect(0); setIncorrect(0); setDone(false); setFlipped(false); setSelected(null) }}
               className="flex-1 btn-primary flex items-center justify-center gap-2"
             >
               <RotateCcw size={16} />Again
@@ -198,7 +198,7 @@ function FlashcardMode({ item, flipped, onFlip, onSpeak, onCorrect, onIncorrect 
     <div className="flex flex-col items-center gap-4">
       <div className="perspective w-full">
         <motion.div
-          className="preserve-3d relative w-full cursor-pointer select-none"
+          className={`preserve-3d relative w-full select-none ${!flipped ? 'cursor-pointer' : 'cursor-default'}`}
           style={{ height: 240 }}
           animate={{ rotateY: flipped ? 180 : 0 }}
           transition={{ duration: 0.45, type: 'spring', damping: 22, stiffness: 200 }}

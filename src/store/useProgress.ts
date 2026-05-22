@@ -70,12 +70,15 @@ export const useProgress = create<ProgressState>()(
       markIncorrect: (type, id) => {
         const key = `${type}:${id}`
         const current = get().cards[key] ?? { ...defaultCard }
+        // Drop 1 SRS level but never below 1 — keeps the card in the review queue
+        // and schedules it as immediately due so it reappears in the next session
+        const newLevel = Math.max(1, current.level - 1)
         set(state => ({
           cards: {
             ...state.cards,
             [key]: {
-              level: 0,
-              nextReview: 0,
+              level: newLevel,
+              nextReview: Date.now(), // due immediately
               correct: current.correct,
               incorrect: current.incorrect + 1,
               lastSeen: Date.now(),

@@ -3,13 +3,13 @@ import { Home, BookOpen, Type, PenLine, Brain, RotateCcw, Sun, Moon } from 'luci
 import { useTheme } from '../store/useTheme'
 
 const NAV_ITEMS = [
-  { to: '/', icon: Home, label: 'Home' },
-  { to: '/hiragana', icon: Type, label: 'Hiragana' },
-  { to: '/katakana', icon: Type, label: 'Katakana' },
-  { to: '/kanji', icon: PenLine, label: 'Kanji' },
-  { to: '/vocabulary', icon: BookOpen, label: 'Vocab' },
-  { to: '/grammar', icon: Brain, label: 'Grammar' },
-  { to: '/review', icon: RotateCcw, label: 'Review' },
+  { to: '/', icon: Home, label: 'Home', short: 'Home' },
+  { to: '/hiragana', icon: Type, label: 'Hiragana', short: 'Hira' },
+  { to: '/katakana', icon: Type, label: 'Katakana', short: 'Kata' },
+  { to: '/kanji', icon: PenLine, label: 'Kanji', short: 'Kanji' },
+  { to: '/vocabulary', icon: BookOpen, label: 'Vocab', short: 'Vocab' },
+  { to: '/grammar', icon: Brain, label: 'Grammar', short: 'Gram' },
+  { to: '/review', icon: RotateCcw, label: 'Review', short: 'Review' },
 ]
 
 interface LayoutProps {
@@ -97,14 +97,15 @@ export function Layout({ children }: LayoutProps) {
                       bg-white/95 dark:bg-[#0E0C1A]/97
                       backdrop-blur-md border-t border-zinc-100 dark:border-[#2D2A3E]">
         <div className="flex items-center justify-around px-2 py-2">
-          {NAV_ITEMS.map(({ to, icon: Icon, label }) => {
+          {NAV_ITEMS.map(({ to, icon: Icon, label, short }) => {
             const active = to === '/' ? pathname === '/' : pathname.startsWith(to)
             return (
               <Link
                 key={to}
                 to={to}
-                className={`flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl text-xs font-medium
-                  transition-all min-w-[48px]
+                aria-label={label}
+                className={`flex flex-col items-center gap-0.5 px-1.5 py-1 rounded-xl text-xs font-medium
+                  transition-all min-w-0 flex-1
                   ${active
                     ? 'text-ink-700 dark:text-violet-300'
                     : 'text-zinc-400 dark:text-zinc-600'
@@ -115,7 +116,7 @@ export function Layout({ children }: LayoutProps) {
                 >
                   <Icon size={20} strokeWidth={active ? 2.5 : 1.8} />
                 </div>
-                <span className={`text-[10px] ${active ? 'font-semibold' : ''}`}>{label}</span>
+                <span className={`text-[10px] truncate w-full text-center ${active ? 'font-semibold' : ''}`}>{short}</span>
               </Link>
             )
           })}

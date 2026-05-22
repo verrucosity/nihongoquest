@@ -42,7 +42,10 @@ export function ReviewPage() {
     const r: Record<ReviewType, number> = { hiragana: 0, katakana: 0, kanji: 0, vocab: 0 }
     for (const t of ['hiragana', 'katakana', 'kanji', 'vocab'] as ReviewType[]) r[t] = getDueCards(t).length
     return r
-  }, [getDueCards])
+  // cards must be in the dep array — getDueCards is a stable ref and won't trigger
+  // re-evaluation on its own when card data changes after a completed review session
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [getDueCards, cards])
 
   const totalDue = Object.values(dueCounts).reduce((a, b) => a + b, 0)
 
