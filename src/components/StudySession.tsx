@@ -1,20 +1,20 @@
 import { useState, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { X, ChevronRight, Check, RotateCcw, Volume2, Zap } from 'lucide-react'
+import { X, Check, RotateCcw, Volume2, Zap } from 'lucide-react'
 import { useProgress } from '../store/useProgress'
 
 export interface StudyItem {
   id: string
-  type: string       // 'hiragana' | 'katakana' | 'kanji' | 'vocab'
-  front: string      // character or Japanese word
-  back: string       // romaji or English
-  detail?: string    // extra info (readings, POS, etc.)
+  type: string
+  front: string
+  back: string
+  detail?: string
   speakText?: string
 }
 
 interface StudySessionProps {
   items: StudyItem[]
-  allItems: StudyItem[]  // full set for picking wrong answers
+  allItems: StudyItem[]
   mode: 'flashcard' | 'quiz'
   title: string
   onClose: () => void
@@ -28,7 +28,7 @@ function shuffle<T>(arr: T[]): T[] {
 }
 
 export function StudySession({ items, allItems, mode, title, onClose, onComplete }: StudySessionProps) {
-  const [queue, setQueue] = useState(() => shuffle(items))
+  const [queue] = useState(() => shuffle(items))
   const [index, setIndex] = useState(0)
   const [flipped, setFlipped] = useState(false)
   const [selected, setSelected] = useState<string | null>(null)
@@ -39,28 +39,17 @@ export function StudySession({ items, allItems, mode, title, onClose, onComplete
 
   const current = queue[index]
 
-  const quizOptions = useCallback(() => {
-    if (!current) return []
-    const wrong = allItems.filter(i => i.id !== current.id)
+  const buildOptions = useCallback((item: StudyItem) => {
+    const wrong = allItems.filter(i => i.id !== item.id)
     const picks = shuffle(wrong).slice(0, QUIZ_OPTIONS - 1).map(i => i.back)
-    return shuffle([current.back, ...picks])
-  }, [current, allItems])
+    return shuffle([item.back, ...picks])
+  }, [allItems])
 
-  const [options] = useState<string[]>(() => quizOptions())
-  const [optionsForIndex, setOptionsForIndex] = useState<Record<number, string[]>>({ 0: quizOptions() })
-
-  function getOptions(i: number) {
-    if (!optionsForIndex[i]) {
-      const item = queue[i]
-      if (!item) return []
-      const wrong = allItems.filter(x => x.id !== item.id)
-      const picks = shuffle(wrong).slice(0, QUIZ_OPTIONS - 1).map(x => x.back)
-      const opts = shuffle([item.back, ...picks])
-      setOptionsForIndex(prev => ({ ...prev, [i]: opts }))
-      return opts
-    }
-    return optionsForIndex[i]
-  }
+  const [optionsMap] = useState<Record<number, string[]>>(() => {
+    const map: Record<number, string[]> = {}
+    queue.forEach((item, i) => { map[i] = buildOptions(item) })
+    return map
+  })
 
   function speak(text: string) {
     const u = new SpeechSynthesisUtterance(text)
@@ -70,13 +59,8 @@ export function StudySession({ items, allItems, mode, title, onClose, onComplete
   }
 
   function handleFlashcardResult(wasCorrect: boolean) {
-    if (wasCorrect) {
-      markCorrect(current.type, current.id)
-      setCorrect(c => c + 1)
-    } else {
-      markIncorrect(current.type, current.id)
-      setIncorrect(c => c + 1)
-    }
+    if (wasCorrect) { markCorrect(current.type, current.id); setCorrect(c => c + 1) }
+    else { markIncorrect(current.type, current.id); setIncorrect(c => c + 1) }
     advance()
   }
 
@@ -84,13 +68,8 @@ export function StudySession({ items, allItems, mode, title, onClose, onComplete
     if (selected) return
     setSelected(option)
     const wasCorrect = option === current.back
-    if (wasCorrect) {
-      markCorrect(current.type, current.id)
-      setCorrect(c => c + 1)
-    } else {
-      markIncorrect(current.type, current.id)
-      setIncorrect(c => c + 1)
-    }
+    if (wasCorrect) { markCorrect(current.type, current.id); setCorrect(c => c + 1) }
+    else { markIncorrect(current.type, current.id); setIncorrect(c => c + 1) }
     setTimeout(() => advance(), 900)
   }
 
@@ -100,40 +79,41 @@ export function StudySession({ items, allItems, mode, title, onClose, onComplete
     if (index + 1 >= queue.length) {
       checkStreak()
       setDone(true)
-      onComplete?.({ correct: correct + (selected === current?.back ? 1 : 0), total: queue.length })
     } else {
       setIndex(i => i + 1)
     }
   }
 
-  const progress = ((index) / queue.length) * 100
+  const progress = (index / queue.length) * 100
 
+  /* ── Completion screen ── */
   if (done) {
     const total = queue.length
     const pct = Math.round((correct / total) * 100)
     return (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
         <motion.div
-          initial={{ scale: 0.8, opacity: 0 }}
+          initial={{ scale: 0.85, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
-          className="bg-white rounded-3xl shadow-2xl p-8 w-full max-w-sm text-center"
+          className="bg-white dark:bg-[#1B1928] rounded-3xl shadow-2xl p-8 w-full max-w-sm text-center"
         >
           <div className="text-6xl mb-4">{pct >= 80 ? '🎉' : pct >= 50 ? '👍' : '💪'}</div>
-          <h2 className="text-2xl font-bold mb-1">Session complete!</h2>
-          <p className="text-zinc-500 mb-6">{title}</p>
+          <h2 className="text-2xl font-bold mb-1 dark:text-zinc-100">Session complete!</h2>
+          <p className="text-zinc-500 dark:text-zinc-400 mb-6">{title}</p>
           <div className="grid grid-cols-2 gap-3 mb-6">
             <div className="bg-matcha-400/15 rounded-2xl p-4">
               <div className="text-3xl font-bold text-matcha-600">{correct}</div>
-              <div className="text-sm text-zinc-500">Correct</div>
+              <div className="text-sm text-zinc-500 dark:text-zinc-400">Correct</div>
             </div>
-            <div className="bg-sakura-100 rounded-2xl p-4">
-              <div className="text-3xl font-bold text-sakura-600">{incorrect}</div>
-              <div className="text-sm text-zinc-500">Incorrect</div>
+            <div className="bg-sakura-100 dark:bg-[#3A1F2A] rounded-2xl p-4">
+              <div className="text-3xl font-bold text-sakura-600 dark:text-sakura-400">{incorrect}</div>
+              <div className="text-sm text-zinc-500 dark:text-zinc-400">Incorrect</div>
             </div>
           </div>
           <div className="mb-6">
-            <div className="flex justify-between text-sm text-zinc-500 mb-1.5">
-              <span>Accuracy</span><span className="font-semibold text-zinc-800">{pct}%</span>
+            <div className="flex justify-between text-sm text-zinc-500 dark:text-zinc-400 mb-1.5">
+              <span>Accuracy</span>
+              <span className="font-semibold text-zinc-800 dark:text-zinc-200">{pct}%</span>
             </div>
             <div className="progress-bar">
               <div className="progress-bar-fill" style={{ width: `${pct}%` }} />
@@ -142,7 +122,7 @@ export function StudySession({ items, allItems, mode, title, onClose, onComplete
           <div className="flex gap-3">
             <button onClick={onClose} className="flex-1 btn-secondary">Done</button>
             <button
-              onClick={() => { setQueue(shuffle(items)); setIndex(0); setCorrect(0); setIncorrect(0); setDone(false) }}
+              onClick={() => { setIndex(0); setCorrect(0); setIncorrect(0); setDone(false) }}
               className="flex-1 btn-primary flex items-center justify-center gap-2"
             >
               <RotateCcw size={16} />Again
@@ -154,35 +134,31 @@ export function StudySession({ items, allItems, mode, title, onClose, onComplete
   }
 
   if (!current) return null
+  const currentOptions = optionsMap[index] ?? []
 
-  const currentOptions = mode === 'quiz' ? (optionsForIndex[index] ?? getOptions(index)) : []
-
+  /* ── Study screen ── */
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-zinc-50">
+    <div className="fixed inset-0 z-50 flex flex-col bg-[#F4F2FA] dark:bg-[#0E0C1A]">
       {/* Header */}
-      <div className="flex items-center gap-4 px-4 py-4 bg-white border-b border-zinc-100">
-        <button onClick={onClose} className="p-2 rounded-xl hover:bg-zinc-100 transition-colors">
-          <X size={20} className="text-zinc-500" />
+      <div className="flex items-center gap-4 px-4 py-4 bg-white dark:bg-[#1B1928] border-b border-zinc-100 dark:border-[#2D2A3E]">
+        <button onClick={onClose} className="p-2 rounded-xl hover:bg-zinc-100 dark:hover:bg-[#231F35] transition-colors">
+          <X size={20} className="text-zinc-500 dark:text-zinc-400" />
         </button>
         <div className="flex-1">
-          <p className="text-xs text-zinc-400 font-medium uppercase tracking-wider">{title}</p>
+          <p className="text-xs text-zinc-400 dark:text-zinc-500 font-medium uppercase tracking-wider">{title}</p>
           <div className="mt-1.5 progress-bar">
-            <motion.div
-              className="progress-bar-fill"
-              animate={{ width: `${progress}%` }}
-              transition={{ duration: 0.4 }}
-            />
+            <motion.div className="progress-bar-fill" animate={{ width: `${progress}%` }} transition={{ duration: 0.4 }} />
           </div>
         </div>
-        <span className="text-sm font-semibold text-zinc-500">{index + 1} / {queue.length}</span>
+        <span className="text-sm font-semibold text-zinc-500 dark:text-zinc-400">{index + 1} / {queue.length}</span>
       </div>
 
       {/* Score chips */}
       <div className="flex gap-3 px-4 pt-4 pb-2">
-        <div className="flex items-center gap-1.5 bg-matcha-400/15 text-matcha-600 px-3 py-1 rounded-full text-sm font-semibold">
+        <div className="flex items-center gap-1.5 bg-matcha-400/15 text-matcha-600 dark:text-matcha-400 px-3 py-1 rounded-full text-sm font-semibold">
           <Check size={14} />{correct}
         </div>
-        <div className="flex items-center gap-1.5 bg-sakura-100 text-sakura-600 px-3 py-1 rounded-full text-sm font-semibold">
+        <div className="flex items-center gap-1.5 bg-sakura-100 dark:bg-[#3A1F2A] text-sakura-600 dark:text-sakura-400 px-3 py-1 rounded-full text-sm font-semibold">
           <X size={14} />{incorrect}
         </div>
       </div>
@@ -195,25 +171,16 @@ export function StudySession({ items, allItems, mode, title, onClose, onComplete
             initial={{ opacity: 0, x: 40 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: -40 }}
-            transition={{ duration: 0.25 }}
+            transition={{ duration: 0.22 }}
             className="w-full max-w-md"
           >
             {mode === 'flashcard' ? (
-              <FlashcardMode
-                item={current}
-                flipped={flipped}
-                onFlip={() => setFlipped(true)}
+              <FlashcardMode item={current} flipped={flipped} onFlip={() => setFlipped(true)}
                 onSpeak={() => current.speakText && speak(current.speakText)}
                 onCorrect={() => handleFlashcardResult(true)}
-                onIncorrect={() => handleFlashcardResult(false)}
-              />
+                onIncorrect={() => handleFlashcardResult(false)} />
             ) : (
-              <QuizMode
-                item={current}
-                options={currentOptions}
-                selected={selected}
-                onSelect={handleQuizSelect}
-              />
+              <QuizMode item={current} options={currentOptions} selected={selected} onSelect={handleQuizSelect} />
             )}
           </motion.div>
         </AnimatePresence>
@@ -222,15 +189,13 @@ export function StudySession({ items, allItems, mode, title, onClose, onComplete
   )
 }
 
-// ── Sub-components ─────────────────────────────────────────────────────────
-
+/* ── Flashcard sub-component ─────────────────────────────────────────────── */
 function FlashcardMode({ item, flipped, onFlip, onSpeak, onCorrect, onIncorrect }: {
   item: StudyItem; flipped: boolean; onFlip: () => void; onSpeak: () => void
   onCorrect: () => void; onIncorrect: () => void
 }) {
   return (
     <div className="flex flex-col items-center gap-4">
-      {/* Card */}
       <div className="perspective w-full">
         <motion.div
           className="preserve-3d relative w-full cursor-pointer select-none"
@@ -241,9 +206,10 @@ function FlashcardMode({ item, flipped, onFlip, onSpeak, onCorrect, onIncorrect 
         >
           {/* Front */}
           <div className="backface-hidden absolute inset-0 flex flex-col items-center justify-center
-                          bg-white rounded-3xl shadow-card border border-zinc-100 gap-2 p-6">
-            <span className="text-7xl jp leading-none">{item.front}</span>
-            {!flipped && <p className="text-zinc-400 text-sm mt-2">Tap to reveal</p>}
+                          bg-white dark:bg-[#1B1928] rounded-3xl shadow-card
+                          dark:ring-1 dark:ring-[#2D2A3E] gap-2 p-6">
+            <span className="text-7xl jp leading-none dark:text-[#EDE9FF]">{item.front}</span>
+            {!flipped && <p className="text-zinc-400 dark:text-zinc-600 text-sm mt-2">Tap to reveal</p>}
           </div>
           {/* Back */}
           <div className="backface-hidden rotateY-180 absolute inset-0 flex flex-col items-center justify-center
@@ -260,7 +226,6 @@ function FlashcardMode({ item, flipped, onFlip, onSpeak, onCorrect, onIncorrect 
         </motion.div>
       </div>
 
-      {/* Rating buttons */}
       <AnimatePresence>
         {flipped && (
           <motion.div
@@ -271,13 +236,18 @@ function FlashcardMode({ item, flipped, onFlip, onSpeak, onCorrect, onIncorrect 
           >
             <button
               onClick={onIncorrect}
-              className="flex-1 flex items-center justify-center gap-2 py-4 rounded-2xl bg-sakura-100 text-sakura-600 font-semibold text-base hover:bg-sakura-200 active:scale-95 transition-all"
+              className="flex-1 flex items-center justify-center gap-2 py-4 rounded-2xl
+                         bg-sakura-100 dark:bg-[#3A1F2A] text-sakura-600 dark:text-sakura-400
+                         font-semibold text-base hover:bg-sakura-200 dark:hover:bg-[#4A2535]
+                         active:scale-95 transition-all"
             >
               <RotateCcw size={18} />Again
             </button>
             <button
               onClick={onCorrect}
-              className="flex-1 flex items-center justify-center gap-2 py-4 rounded-2xl bg-matcha-400/20 text-matcha-600 font-semibold text-base hover:bg-matcha-400/30 active:scale-95 transition-all"
+              className="flex-1 flex items-center justify-center gap-2 py-4 rounded-2xl
+                         bg-matcha-400/20 dark:bg-matcha-400/10 text-matcha-600 dark:text-matcha-400
+                         font-semibold text-base hover:bg-matcha-400/30 active:scale-95 transition-all"
             >
               <Zap size={18} />Got it!
             </button>
@@ -288,34 +258,35 @@ function FlashcardMode({ item, flipped, onFlip, onSpeak, onCorrect, onIncorrect 
   )
 }
 
+/* ── Quiz sub-component ──────────────────────────────────────────────────── */
 function QuizMode({ item, options, selected, onSelect }: {
   item: StudyItem; options: string[]; selected: string | null; onSelect: (o: string) => void
 }) {
   return (
     <div className="flex flex-col items-center gap-5 w-full">
-      {/* Prompt card */}
-      <div className="w-full bg-white rounded-3xl shadow-card border border-zinc-100 flex items-center justify-center p-8" style={{ minHeight: 160 }}>
-        <span className="text-7xl jp leading-none">{item.front}</span>
+      <div className="w-full bg-white dark:bg-[#1B1928] rounded-3xl shadow-card
+                      dark:ring-1 dark:ring-[#2D2A3E] flex items-center justify-center p-8"
+           style={{ minHeight: 160 }}>
+        <span className="text-7xl jp leading-none dark:text-[#EDE9FF]">{item.front}</span>
       </div>
 
-      {/* Options */}
       <div className="grid grid-cols-2 gap-3 w-full">
         {options.map(opt => {
           const isCorrect = opt === item.back
           const isSelected = opt === selected
-          let cls = 'relative flex items-center justify-center p-4 rounded-2xl border-2 font-semibold text-base transition-all duration-200 active:scale-95 text-center jp min-h-[64px]'
+          let cls = 'relative flex items-center justify-center p-4 rounded-2xl border-2 font-semibold text-base transition-all duration-200 active:scale-95 text-center jp min-h-[64px] '
           if (!selected) {
-            cls += ' bg-white border-zinc-200 text-zinc-800 hover:border-ink-400 hover:bg-ink-50 cursor-pointer'
+            cls += 'bg-white dark:bg-[#1B1928] border-zinc-200 dark:border-[#2D2A3E] text-zinc-800 dark:text-[#EDE9FF] hover:border-ink-400 hover:bg-ink-50 dark:hover:bg-[#231F35] cursor-pointer'
           } else if (isCorrect) {
-            cls += ' bg-matcha-400/20 border-matcha-500 text-matcha-700'
+            cls += 'bg-matcha-400/20 dark:bg-matcha-400/10 border-matcha-500 text-matcha-700 dark:text-matcha-400'
           } else if (isSelected) {
-            cls += ' bg-sakura-100 border-sakura-500 text-sakura-700'
+            cls += 'bg-sakura-100 dark:bg-[#3A1F2A] border-sakura-500 text-sakura-700 dark:text-sakura-400'
           } else {
-            cls += ' bg-zinc-50 border-zinc-200 text-zinc-400 opacity-60'
+            cls += 'bg-zinc-50 dark:bg-[#14111F] border-zinc-200 dark:border-[#2D2A3E] text-zinc-400 dark:text-zinc-600 opacity-60'
           }
           return (
             <button key={opt} className={cls} onClick={() => onSelect(opt)}>
-              {isSelected && isCorrect && <Check size={16} className="absolute top-2 right-2 text-matcha-500" />}
+              {isSelected && isCorrect  && <Check size={16} className="absolute top-2 right-2 text-matcha-500" />}
               {isSelected && !isCorrect && <X size={16} className="absolute top-2 right-2 text-sakura-500" />}
               {!isSelected && isCorrect && selected && <Check size={16} className="absolute top-2 right-2 text-matcha-500" />}
               {opt}

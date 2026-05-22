@@ -1,5 +1,6 @@
 import { Link, useLocation } from 'react-router-dom'
-import { Home, BookOpen, Type, PenLine, Brain, RotateCcw } from 'lucide-react'
+import { Home, BookOpen, Type, PenLine, Brain, RotateCcw, Sun, Moon } from 'lucide-react'
+import { useTheme } from '../store/useTheme'
 
 const NAV_ITEMS = [
   { to: '/', icon: Home, label: 'Home' },
@@ -17,16 +18,20 @@ interface LayoutProps {
 
 export function Layout({ children }: LayoutProps) {
   const { pathname } = useLocation()
+  const { dark, toggle } = useTheme()
 
   return (
     <div className="min-h-screen flex flex-col">
       {/* Desktop top nav */}
-      <header className="hidden md:flex items-center justify-between px-8 h-16 bg-white/80 backdrop-blur-md border-b border-zinc-200 sticky top-0 z-40">
+      <header className="hidden md:flex items-center justify-between px-8 h-16
+                         bg-white/80 dark:bg-[#0E0C1A]/90
+                         backdrop-blur-md border-b border-zinc-200 dark:border-[#2D2A3E]
+                         sticky top-0 z-40">
         <Link to="/" className="flex items-center gap-2.5">
           <span className="text-2xl">⛩️</span>
           <span className="font-extrabold text-lg tracking-tight">
             <span className="text-gradient">Nihongo</span>
-            <span className="text-zinc-800"> Quest</span>
+            <span className="text-zinc-800 dark:text-zinc-100"> Quest</span>
           </span>
         </Link>
 
@@ -41,17 +46,43 @@ export function Layout({ children }: LayoutProps) {
             )
           })}
         </nav>
+
+        {/* Dark mode toggle — desktop */}
+        <button
+          onClick={toggle}
+          className="ml-2 p-2 rounded-xl text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-100
+                     hover:bg-zinc-100 dark:hover:bg-[#231F35] transition-all"
+          aria-label="Toggle dark mode"
+        >
+          {dark ? <Sun size={18} /> : <Moon size={18} />}
+        </button>
       </header>
 
       {/* Mobile header */}
-      <header className="md:hidden flex items-center px-4 h-14 bg-white/90 backdrop-blur-md border-b border-zinc-100 sticky top-0 z-40">
+      <header className="md:hidden flex items-center justify-between px-4 h-14
+                         bg-white/90 dark:bg-[#0E0C1A]/95
+                         backdrop-blur-md border-b border-zinc-100 dark:border-[#2D2A3E]
+                         sticky top-0 z-40">
         <Link to="/" className="flex items-center gap-2">
           <span className="text-xl">⛩️</span>
           <span className="font-extrabold tracking-tight">
             <span className="text-gradient">Nihongo</span>
-            <span className="text-zinc-800"> Quest</span>
+            <span className="text-zinc-800 dark:text-zinc-100"> Quest</span>
           </span>
         </Link>
+
+        {/* Dark mode toggle — mobile header */}
+        <button
+          onClick={toggle}
+          className="p-2 rounded-xl text-zinc-500 dark:text-zinc-400
+                     hover:bg-zinc-100 dark:hover:bg-[#231F35] transition-all"
+          aria-label="Toggle dark mode"
+        >
+          {dark
+            ? <Sun size={18} className="text-amber-400" />
+            : <Moon size={18} />
+          }
+        </button>
       </header>
 
       {/* Main content */}
@@ -62,7 +93,9 @@ export function Layout({ children }: LayoutProps) {
       </main>
 
       {/* Mobile bottom nav */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-zinc-100 safe-area-bottom">
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40
+                      bg-white/95 dark:bg-[#0E0C1A]/97
+                      backdrop-blur-md border-t border-zinc-100 dark:border-[#2D2A3E]">
         <div className="flex items-center justify-around px-2 py-2">
           {NAV_ITEMS.map(({ to, icon: Icon, label }) => {
             const active = to === '/' ? pathname === '/' : pathname.startsWith(to)
@@ -70,13 +103,19 @@ export function Layout({ children }: LayoutProps) {
               <Link
                 key={to}
                 to={to}
-                className={`flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl text-xs font-medium transition-all min-w-[48px]
-                  ${active ? 'text-ink-700' : 'text-zinc-400'}`}
+                className={`flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl text-xs font-medium
+                  transition-all min-w-[48px]
+                  ${active
+                    ? 'text-ink-700 dark:text-violet-300'
+                    : 'text-zinc-400 dark:text-zinc-600'
+                  }`}
               >
-                <div className={`p-1.5 rounded-xl transition-all ${active ? 'bg-ink-100' : ''}`}>
+                <div className={`p-1.5 rounded-xl transition-all
+                  ${active ? 'bg-ink-100 dark:bg-[#231F35]' : ''}`}
+                >
                   <Icon size={20} strokeWidth={active ? 2.5 : 1.8} />
                 </div>
-                <span className={`text-[10px] ${active ? 'font-semibold text-ink-700' : ''}`}>{label}</span>
+                <span className={`text-[10px] ${active ? 'font-semibold' : ''}`}>{label}</span>
               </Link>
             )
           })}

@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { Layout } from './components/Layout'
 import { Home } from './pages/Home'
@@ -6,8 +7,15 @@ import { KanjiPage } from './pages/KanjiPage'
 import { VocabularyPage } from './pages/VocabularyPage'
 import { GrammarPage } from './pages/GrammarPage'
 import { ReviewPage } from './pages/ReviewPage'
+import { useTheme } from './store/useTheme'
 
 export default function App() {
+  const { dark } = useTheme()
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', dark)
+  }, [dark])
+
   return (
     <BrowserRouter>
       <Layout>
