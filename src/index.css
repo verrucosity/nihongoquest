@@ -1,0 +1,162 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: #F4F2FA;
+    color: #18181B;
+    font-family: 'Plus Jakarta Sans', 'Noto Sans JP', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #C4BCFF;
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #8B68FF;
+  }
+}
+
+@layer components {
+  .jp {
+    font-family: 'Noto Sans JP', 'Hiragino Sans', 'Yu Gothic', sans-serif;
+  }
+
+  .card {
+    @apply bg-white rounded-2xl shadow-card;
+  }
+
+  .card-hover {
+    @apply card transition-all duration-200 hover:shadow-card-hover hover:-translate-y-0.5;
+  }
+
+  .btn-primary {
+    @apply bg-ink-700 text-white font-semibold px-6 py-3 rounded-xl
+           transition-all duration-200 hover:bg-ink-600 active:scale-95
+           focus:outline-none focus:ring-2 focus:ring-ink-400 focus:ring-offset-2
+           disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-ink-700 disabled:active:scale-100;
+  }
+
+  .btn-secondary {
+    @apply bg-white text-ink-700 font-semibold px-6 py-3 rounded-xl border border-ink-200
+           transition-all duration-200 hover:bg-ink-50 active:scale-95
+           focus:outline-none focus:ring-2 focus:ring-ink-400 focus:ring-offset-2;
+  }
+
+  .btn-ghost {
+    @apply text-zinc-600 font-medium px-4 py-2 rounded-xl
+           transition-all duration-200 hover:bg-zinc-100 active:scale-95;
+  }
+
+  .nav-link {
+    @apply flex flex-col items-center gap-1 px-3 py-2 rounded-xl text-xs font-medium
+           transition-all duration-200 text-zinc-500 hover:text-ink-700;
+  }
+
+  .nav-link.active {
+    @apply text-ink-700 bg-ink-50;
+  }
+
+  .badge {
+    @apply inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-0.5 rounded-full;
+  }
+
+  .badge-violet {
+    @apply badge bg-ink-100 text-ink-700;
+  }
+
+  .badge-sakura {
+    @apply badge bg-sakura-100 text-sakura-700;
+  }
+
+  .badge-matcha {
+    @apply badge bg-matcha-400/20 text-matcha-600;
+  }
+
+  .progress-bar {
+    @apply h-2 rounded-full bg-zinc-200 overflow-hidden;
+  }
+
+  .progress-bar-fill {
+    @apply h-full rounded-full bg-gradient-to-r from-ink-600 to-sakura-500 transition-all duration-700 ease-out;
+  }
+
+  .section-title {
+    @apply text-xs font-bold uppercase tracking-widest text-zinc-400;
+  }
+
+  .kana-card {
+    @apply card flex flex-col items-center justify-center gap-2 p-4 cursor-pointer
+           transition-all duration-200 hover:shadow-card-hover hover:-translate-y-0.5 active:scale-95
+           border border-transparent hover:border-ink-200 select-none;
+  }
+
+  .kana-char {
+    @apply text-4xl font-medium jp leading-none;
+  }
+
+  .kana-romaji {
+    @apply text-xs font-semibold text-zinc-400 tracking-wide;
+  }
+}
+
+@layer utilities {
+  .text-gradient {
+    background: linear-gradient(135deg, #6D28D9, #F43F5E);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .bg-noise {
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+  }
+
+  .perspective {
+    perspective: 1200px;
+  }
+
+  .preserve-3d {
+    transform-style: preserve-3d;
+  }
+
+  .backface-hidden {
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+  }
+
+  .rotateY-180 {
+    transform: rotateY(180deg);
+  }
+}
+
+/* Mastery level dot colors */
+.mastery-0 { background-color: #E4E4E7; }
+.mastery-1 { background-color: #FCD34D; }
+.mastery-2 { background-color: #FB923C; }
+.mastery-3 { background-color: #34D399; }
+.mastery-4 { background-color: #60A5FA; }
+.mastery-5 { background-color: #A78BFA; }
+
+/* Smooth page transitions */
+.page-enter {
+  animation: slideUp 0.35s ease-out both;
+}
